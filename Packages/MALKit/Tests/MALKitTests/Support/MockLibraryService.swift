@@ -43,4 +43,5 @@ actor MockLibraryService: LibraryService {
     }
 
     func search(_ query: String) async throws -> [SearchResult] { [] }
+    func topRated() async throws -> [SearchResult] { [] }
 }

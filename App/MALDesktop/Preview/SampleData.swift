@@ -47,6 +47,15 @@ actor SampleService: LibraryService {
 
     func removeFromList(animeID: Int) async throws { library.removeAll { $0.id == animeID } }
 
+    func topRated() async throws -> [SearchResult] {
+        [
+            SearchResult(anime: Anime(id: 52991, title: "Sousou no Frieren", englishTitle: "Frieren: Beyond Journey's End", numEpisodes: 28,
+                                      mediaType: "tv", season: Season(year: 2023, season: "fall"), mean: 9.3), inList: nil),
+            SearchResult(anime: Anime(id: 5114, title: "Fullmetal Alchemist: Brotherhood", numEpisodes: 64, mediaType: "tv",
+                                      season: Season(year: 2009, season: "spring"), mean: 9.1), inList: nil),
+        ]
+    }
+
     func search(_ query: String) async throws -> [SearchResult] {
         [
             SearchResult(anime: Anime(id: 44511, title: "Chainsaw Man", numEpisodes: 12, mediaType: "tv",

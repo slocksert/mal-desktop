@@ -181,6 +181,16 @@
         }
       }
     },
+    "Not in your list": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fora da sua lista"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "pt-BR": {
@@ -377,6 +387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
+          }
+        }
+      }
+    },
+    "Top rated on MyAnimeList": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais bem avaliados no MyAnimeList"
           }
         }
       }

@@ -5,12 +5,13 @@ public protocol LibraryService: Sendable {
     func updateListStatus(animeID: Int, status: ListStatus?, watched: Int?, score: Int?) async throws -> MyListStatus
     func removeFromList(animeID: Int) async throws
     func search(_ query: String) async throws -> [SearchResult]
+    func topRated() async throws -> [SearchResult]
 }
 
 public actor MALAPI: LibraryService {
     static let base = URL(string: "https://api.myanimelist.net/v2")!
     static let listFields = "list_status,num_episodes,main_picture,broadcast,status,start_date,start_season,media_type,alternative_titles,mean"
-    static let searchFields = "num_episodes,main_picture,mean,media_type,start_season,my_list_status"
+    static let browseFields = "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status"
 
     private let oauth: OAuthClient
     private let tokens: TokenStore
@@ -63,7 +64,13 @@ public actor MALAPI: LibraryService {
     public func search(_ query: String) async throws -> [SearchResult] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard q.count >= 3 else { return [] }
-        let req = URLRequest(url: Self.url("anime", [("q", q), ("limit", "10"), ("fields", Self.searchFields)]))
+        let req = URLRequest(url: Self.url("anime", [("q", q), ("limit", "10"), ("fields", Self.browseFields)]))
+        let page: SearchPageDTO = try decode(try await send(req))
+        return page.results()
+    }
+
+    public func topRated() async throws -> [SearchResult] {
+        let req = URLRequest(url: Self.url("anime/ranking", [("ranking_type", "all"), ("limit", "30"), ("fields", Self.browseFields)]))
         let page: SearchPageDTO = try decode(try await send(req))
         return page.results()
     }

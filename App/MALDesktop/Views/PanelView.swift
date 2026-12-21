@@ -20,7 +20,7 @@ enum PanelTab: Hashable {
 struct PanelView: View {
     let model: AppModel
     @State private var tab: PanelTab = .list(.watching)
-    @State private var detailID: Int?
+    @State private var detail: Anime?
 
     var body: some View {
         Group {
@@ -38,10 +38,10 @@ struct PanelView: View {
     private func ready(_ store: LibraryStore) -> some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                if let detailID {
+                if let detail {
                     ScrollView {
-                        DetailView(store: store, animeID: detailID, backTitle: tab.title) {
-                            withAnimation(.snappy) { self.detailID = nil }
+                        DetailView(store: store, anime: detail, backTitle: tab.title) {
+                            withAnimation(.snappy) { self.detail = nil }
                         }
                     }
                     .scrollIndicators(.never)
@@ -51,10 +51,13 @@ struct PanelView: View {
                     switch tab {
                     case .list(let status):
                         LibraryListView(store: store, status: status) { id in
-                            withAnimation(.snappy) { detailID = id }
+                            guard let anime = store.entry(id: id)?.anime else { return }
+                            withAnimation(.snappy) { detail = anime }
                         }
                     case .search:
-                        SearchView(store: store, search: model.search)
+                        SearchView(store: store, model: model.searchModel) { anime in
+                            withAnimation(.snappy) { detail = anime }
+                        }
                     }
                 }
                 if let message = store.errorMessage {

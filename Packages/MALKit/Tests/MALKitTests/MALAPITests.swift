@@ -87,7 +87,22 @@ private func makeAPI(_ http: MockHTTP, token: OAuthToken? = valid) -> (MALAPI, I
     let results = try await api.search("chainsaw")
     #expect(results.count == 2)
     let q = URLComponents(url: http.requests[0].url!, resolvingAgainstBaseURL: false)!.queryItems!.dict
-    #expect(q == ["q": "chainsaw", "limit": "10", "fields": "num_episodes,main_picture,mean,media_type,start_season,my_list_status"])
+    #expect(q == ["q": "chainsaw", "limit": "10", "fields": "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status"])
+}
+
+@Test func topRatedRequestsOverallRankingInOrder() async throws {
+    let http = MockHTTP()
+    http.stub("GET", "/v2/anime/ranking", data: try fixture("ranking"))
+    let (api, _) = makeAPI(http)
+    let results = try await api.topRated()
+    #expect(results.map(\.id) == [52991, 5114])
+    #expect(results[0].anime.englishTitle == "Frieren: Beyond Journey's End")
+    #expect(results[0].inList == nil)
+    #expect(results[1].inList == .completed)
+    let url = http.requests[0].url!
+    #expect(url.path == "/v2/anime/ranking")
+    let q = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.dict
+    #expect(q == ["ranking_type": "all", "limit": "30", "fields": "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status"])
 }
 
 @Test func removeTreats404AsSuccess() async throws {

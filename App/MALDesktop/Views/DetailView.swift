@@ -3,7 +3,7 @@ import SwiftUI
 
 struct DetailView: View {
     let store: LibraryStore
-    let animeID: Int
+    let anime: Anime
     let backTitle: String
     let onBack: () -> Void
     @Environment(\.openURL) private var openURL
@@ -13,61 +13,99 @@ struct DetailView: View {
     @FocusState private var editingEpisodes: Bool
 
     var body: some View {
-        if let entry = store.entry(id: animeID) {
-            content(entry)
-                .task(id: animeID) { _ = await Streaming.crunchyroll.url(for: entry.anime) }
-        } else {
-            Color.clear.onAppear(perform: onBack)
+        Group {
+            if let entry = store.entry(id: anime.id) {
+                content(entry)
+            } else {
+                preview
+            }
+        }
+        .task(id: anime.id) { _ = await Streaming.crunchyroll.url(for: anime) }
+    }
+
+    private var backBar: some View {
+        HStack {
+            Button(action: onBack) {
+                Label(backTitle, systemImage: "chevron.left").font(.system(size: 14, weight: .semibold))
+            }
+            .buttonStyle(.borderless)
+            Spacer()
+        }
+        .padding(EdgeInsets(top: 14, leading: 12, bottom: 6, trailing: 16))
+    }
+
+    private var preview: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            backBar
+            hero(anime).padding(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
+            VStack(spacing: 10) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Not in your list").font(.system(size: 13, weight: .semibold))
+                        Text(Labels.mean(anime.mean)).font(.system(size: 12, weight: .medium)).foregroundStyle(.orange)
+                    }
+                    Spacer()
+                    AddMenu(prominent: true) { status in Task { await store.add(anime, status: status) } }
+                        .controlSize(.large)
+                }
+                .card()
+                crunchyrollButton(anime)
+                openOnMALButton(anime)
+                    .buttonStyle(.glass)
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .padding(EdgeInsets(top: 4, leading: 12, bottom: 12, trailing: 12))
+        }
+    }
+
+    private func crunchyrollButton(_ anime: Anime) -> some View {
+        Button {
+            openingCrunchyroll = true
+            Task {
+                openURL(await Streaming.crunchyroll.url(for: anime))
+                openingCrunchyroll = false
+            }
+        } label: {
+            HStack(spacing: 6) {
+                if openingCrunchyroll {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "play.fill")
+                }
+                Text("Watch on Crunchyroll")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .disabled(openingCrunchyroll)
+        .tint(Color(red: 0.96, green: 0.46, blue: 0.13))
+        .font(.system(size: 12, weight: .semibold))
+    }
+
+    private func openOnMALButton(_ anime: Anime) -> some View {
+        Button {
+            openURL(URL(string: "https://myanimelist.net/anime/\(anime.id)")!)
+        } label: {
+            Label("Open on MAL", systemImage: "arrow.up.right").frame(maxWidth: .infinity)
         }
     }
 
     private func content(_ entry: LibraryEntry) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Button(action: onBack) {
-                    Label(backTitle, systemImage: "chevron.left").font(.system(size: 14, weight: .semibold))
-                }
-                .buttonStyle(.borderless)
-                Spacer()
-            }
-            .padding(EdgeInsets(top: 14, leading: 12, bottom: 6, trailing: 16))
+            backBar
 
-            hero(entry).padding(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
+            hero(entry.anime).padding(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
 
             VStack(spacing: 10) {
                 progressCard(entry)
                 statusCard(entry)
-                Button {
-                    openingCrunchyroll = true
-                    Task {
-                        openURL(await Streaming.crunchyroll.url(for: entry.anime))
-                        openingCrunchyroll = false
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        if openingCrunchyroll {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Image(systemName: "play.fill")
-                        }
-                        Text("Watch on Crunchyroll")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .disabled(openingCrunchyroll)
-                .tint(Color(red: 0.96, green: 0.46, blue: 0.13))
-                .font(.system(size: 12, weight: .semibold))
+                crunchyrollButton(entry.anime)
                 if confirmRemove {
                     removeConfirmation(entry)
                 } else {
                     HStack(spacing: 8) {
-                        Button {
-                            openURL(URL(string: "https://myanimelist.net/anime/\(entry.id)")!)
-                        } label: {
-                            Label("Open on MAL", systemImage: "arrow.up.right").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.glass)
+                        openOnMALButton(entry.anime)
+                            .buttonStyle(.glass)
                         Button(role: .destructive) { withAnimation(.snappy) { confirmRemove = true } } label: {
                             Text("Remove from list").frame(maxWidth: .infinity)
                         }
@@ -105,16 +143,16 @@ struct DetailView: View {
         .card()
     }
 
-    private func hero(_ entry: LibraryEntry) -> some View {
+    private func hero(_ anime: Anime) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            CoverImage(anime: entry.anime, width: 92, height: 132, radius: 12)
+            CoverImage(anime: anime, width: 92, height: 132, radius: 12)
             VStack(alignment: .leading, spacing: 6) {
-                Text(entry.anime.title).font(.system(size: 18, weight: .bold)).fixedSize(horizontal: false, vertical: true)
-                if let english = entry.anime.englishTitle, english != entry.anime.title {
+                Text(anime.title).font(.system(size: 18, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                if let english = anime.englishTitle, english != anime.title {
                     Text(english).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
-                Text(Labels.detailMeta(entry.anime)).font(.system(size: 11, weight: .medium)).foregroundStyle(.tertiary)
-                if let next = EpisodeSchedule.nextBroadcast(for: entry.anime, after: .now) {
+                Text(Labels.detailMeta(anime)).font(.system(size: 11, weight: .medium)).foregroundStyle(.tertiary)
+                if let next = EpisodeSchedule.nextBroadcast(for: anime, after: .now) {
                     Text("New ep every \(Labels.weekday(next))")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.tint)

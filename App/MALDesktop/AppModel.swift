@@ -55,10 +55,7 @@ final class AppModel {
 
     var newEpisodeCount: Int { store?.newEpisodeCount ?? 0 }
 
-    var search: @Sendable (String) async throws -> [SearchResult] {
-        let service = service
-        return { try await service.search($0) }
-    }
+    @ObservationIgnored private(set) lazy var searchModel = SearchModel(service: service)
 
     func signIn() async {
         guard !isSigningIn else { return }
@@ -91,6 +88,7 @@ final class AppModel {
         try? tokens.clear()
         cache.clear()
         store = nil
+        searchModel.reset()
         phase = .loggedOut
         WidgetCenter.shared.reloadAllTimelines()
     }
