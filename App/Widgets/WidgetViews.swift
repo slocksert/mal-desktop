@@ -109,33 +109,55 @@ struct SmallWidgetView: View {
 
 struct ListWidgetView: View {
     let entry: LibraryWidgetEntry
-    let watchingLimit: Int
-    let plannedLimit: Int
+    let includesPlanned: Bool
+
+    private static let capacity = WidgetCapacity(header: 18, row: 36, spacing: 6, sectionHeader: 16)
 
     var body: some View {
         if !entry.loggedIn || (entry.watching.isEmpty && entry.planned.isEmpty) {
             EmptyWidget(loggedIn: entry.loggedIn).containerBackground(.fill.tertiary, for: .widget)
         } else {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Watching").font(.system(size: 13, weight: .bold))
-                    Spacer()
-                    if entry.newCount > 0 {
-                        Text(entry.newCount == 1 ? String(localized: "\(entry.newCount) new ep") : String(localized: "\(entry.newCount) new eps"))
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.tint)
+            GeometryReader { geo in
+                let fit = Self.capacity.fit(height: geo.size.height, watching: entry.watching.count,
+                                            planned: entry.planned.count, includesPlanned: includesPlanned)
+                VStack(alignment: .leading, spacing: Self.capacity.spacing) {
+                    header(hidden: fit.hiddenWatching)
+                    ForEach(entry.watching.prefix(fit.watching)) {
+                        WidgetRow(entry: $0, date: entry.date, showsIncrement: true).frame(height: Self.capacity.row)
                     }
+                    if fit.planned > 0 {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Divider()
+                            Text("Plan to Watch").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        }
+                        .frame(height: Self.capacity.sectionHeader)
+                        ForEach(entry.planned.prefix(fit.planned)) {
+                            WidgetRow(entry: $0, date: entry.date, showsIncrement: false).frame(height: Self.capacity.row)
+                        }
+                    }
+                    Spacer(minLength: 0)
                 }
-                ForEach(entry.watching.prefix(watchingLimit)) { WidgetRow(entry: $0, date: entry.date, showsIncrement: true) }
-                if plannedLimit > 0 && !entry.planned.isEmpty {
-                    Divider()
-                    Text("Plan to Watch").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                    ForEach(entry.planned.prefix(plannedLimit)) { WidgetRow(entry: $0, date: entry.date, showsIncrement: false) }
-                }
-                Spacer(minLength: 0)
             }
             .containerBackground(.fill.tertiary, for: .widget)
         }
+    }
+
+    private func header(hidden: Int) -> some View {
+        HStack(spacing: 6) {
+            Text("Watching").font(.system(size: 13, weight: .bold))
+            if hidden > 0 {
+                Text(verbatim: "+\(hidden)")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if entry.newCount > 0 {
+                Text(entry.newCount == 1 ? String(localized: "\(entry.newCount) new ep") : String(localized: "\(entry.newCount) new eps"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.tint)
+            }
+        }
+        .frame(height: Self.capacity.header)
     }
 }
 

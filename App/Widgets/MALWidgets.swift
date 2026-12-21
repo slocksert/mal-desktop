@@ -26,8 +26,8 @@ struct WatchingWidgetView: View {
     var body: some View {
         switch family {
         case .systemSmall: SmallWidgetView(entry: entry)
-        case .systemLarge: ListWidgetView(entry: entry, watchingLimit: 4, plannedLimit: 3)
-        default: ListWidgetView(entry: entry, watchingLimit: 3, plannedLimit: 0)
+        case .systemLarge: ListWidgetView(entry: entry, includesPlanned: true)
+        default: ListWidgetView(entry: entry, includesPlanned: false)
         }
     }
 }

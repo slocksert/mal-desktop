@@ -28,7 +28,8 @@ struct LibraryWidgetEntry: TimelineEntry {
         func sorted(_ status: ListStatus) -> [LibraryEntry] {
             entries.filter { $0.list.status == status }.sorted { $0.list.updatedAt > $1.list.updatedAt }
         }
-        return LibraryWidgetEntry(date: date, watching: sorted(.watching), planned: sorted(.planToWatch),
+        let watching = EpisodeSchedule.prioritizingNewEpisodes(entries.filter { $0.list.status == .watching }, now: date)
+        return LibraryWidgetEntry(date: date, watching: watching, planned: sorted(.planToWatch),
                                   newCount: EpisodeSchedule.newEpisodeCount(entries, now: date), loggedIn: loggedIn)
     }
 

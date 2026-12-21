@@ -50,6 +50,13 @@ public enum EpisodeSchedule {
         return aired > entry.list.watched
     }
 
+    public static func prioritizingNewEpisodes(_ entries: [LibraryEntry], now: Date) -> [LibraryEntry] {
+        entries
+            .map { (entry: $0, isNew: hasNewEpisode($0, now: now)) }
+            .sorted { $0.isNew != $1.isNew ? $0.isNew : $0.entry.list.updatedAt > $1.entry.list.updatedAt }
+            .map(\.entry)
+    }
+
     public static func newEpisodeCount(_ entries: [LibraryEntry], now: Date) -> Int {
         entries.filter { hasNewEpisode($0, now: now) }.count
     }

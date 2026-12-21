@@ -45,3 +45,16 @@ private let saturday2300 = Broadcast(dayOfTheWeek: "saturday", startTime: "23:00
     #expect(!EpisodeSchedule.hasNewEpisode(entries[1], now: now))
     #expect(EpisodeSchedule.newEpisodeCount(entries, now: now) == 1)
 }
+
+@Test func newEpisodesComeFirstThenMostRecentlyUpdated() {
+    let now = date("2026-10-24 23:30")
+    let old = Date(timeIntervalSince1970: 100)
+    let recent = Date(timeIntervalSince1970: 200)
+    let entries = [
+        entry(id: 1, watched: 4, total: 12, airing: .currentlyAiring, broadcast: saturday2300, startDate: "2026-10-03", updatedAt: recent),
+        entry(id: 2, watched: 1, total: 12, airing: .currentlyAiring, broadcast: saturday2300, startDate: "2026-10-03", updatedAt: old),
+        entry(id: 3, watched: 3, total: 24, updatedAt: old),
+        entry(id: 4, watched: 2, total: 12, airing: .currentlyAiring, broadcast: saturday2300, startDate: "2026-10-03", updatedAt: recent),
+    ]
+    #expect(EpisodeSchedule.prioritizingNewEpisodes(entries, now: now).map(\.id) == [4, 2, 1, 3])
+}
