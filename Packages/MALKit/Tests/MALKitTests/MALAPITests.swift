@@ -23,7 +23,7 @@ private func makeAPI(_ http: MockHTTP, token: OAuthToken? = valid) -> (MALAPI, I
     #expect(http.requests[1].url?.absoluteString == "https://api.myanimelist.net/v2/users/@me/animelist?offset=2&fields=list_status&limit=2")
     let q = URLComponents(url: http.requests[0].url!, resolvingAgainstBaseURL: false)!.queryItems!.dict
     #expect(q["limit"] == "1000" && q["nsfw"] == "true")
-    #expect(q["fields"] == "list_status,num_episodes,main_picture,broadcast,status,start_date,start_season,media_type,alternative_titles,mean")
+    #expect(q["fields"] == "list_status{num_times_rewatched},num_episodes,main_picture,broadcast,status,start_date,start_season,media_type,alternative_titles,mean")
     #expect(http.requests[0].value(forHTTPHeaderField: "Authorization") == "Bearer acc")
 }
 
@@ -87,7 +87,7 @@ private func makeAPI(_ http: MockHTTP, token: OAuthToken? = valid) -> (MALAPI, I
     let results = try await api.search("chainsaw")
     #expect(results.count == 2)
     let q = URLComponents(url: http.requests[0].url!, resolvingAgainstBaseURL: false)!.queryItems!.dict
-    #expect(q == ["q": "chainsaw", "limit": "10", "fields": "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status"])
+    #expect(q == ["q": "chainsaw", "limit": "10", "fields": "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status{num_times_rewatched}"])
 }
 
 @Test func topRatedRequestsOverallRankingInOrder() async throws {
@@ -102,7 +102,7 @@ private func makeAPI(_ http: MockHTTP, token: OAuthToken? = valid) -> (MALAPI, I
     let url = http.requests[0].url!
     #expect(url.path == "/v2/anime/ranking")
     let q = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!.dict
-    #expect(q == ["ranking_type": "all", "limit": "30", "fields": "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status"])
+    #expect(q == ["ranking_type": "all", "limit": "30", "fields": "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status{num_times_rewatched}"])
 }
 
 @Test func removeTreats404AsSuccess() async throws {

@@ -59,9 +59,12 @@ struct ListStatusDTO: Decodable {
     let score: Int
     let numEpisodesWatched: Int
     let updatedAt: Date
+    let isRewatching: Bool?
+    let numTimesRewatched: Int?
 
     func model() -> MyListStatus {
-        MyListStatus(status: status, score: score, watched: numEpisodesWatched, updatedAt: updatedAt)
+        MyListStatus(status: status, score: score, watched: numEpisodesWatched, updatedAt: updatedAt,
+                     isRewatching: isRewatching ?? false, timesRewatched: numTimesRewatched ?? 0)
     }
 }
 

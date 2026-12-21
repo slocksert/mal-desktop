@@ -101,6 +101,16 @@
         }
       }
     },
+    "Finished rewatching %@?": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminou de reassistir %@?"
+          }
+        }
+      }
+    },
     "List": {
       "localizations": {
         "pt-BR": {
@@ -321,6 +331,16 @@
         }
       }
     },
+    "Rewatch": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reassistir"
+          }
+        }
+      }
+    },
     "Search": {
       "localizations": {
         "pt-BR": {
@@ -387,6 +407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
+          }
+        }
+      }
+    },
+    "Stop rewatching": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parar de reassistir"
           }
         }
       }

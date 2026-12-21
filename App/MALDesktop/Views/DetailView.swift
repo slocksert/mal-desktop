@@ -170,27 +170,55 @@ struct DetailView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Progress").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    if entry.list.isRewatching {
+                        Label(Labels.rewatching(), systemImage: "arrow.counterclockwise")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.tint)
+                    } else {
+                        Text("Progress").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    }
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         episodeField(entry)
                         Text(verbatim: "/ \(total > 0 ? String(total) : "?") eps").font(.system(size: 14, weight: .medium)).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
-                Button { Task { await store.setWatched(animeID: entry.id, to: entry.list.watched - 1) } } label: {
-                    Image(systemName: "minus").frame(width: 18, height: 18)
+                if entry.list.status == .completed && !entry.list.isRewatching {
+                    Button { Task { await store.startRewatch(animeID: entry.id) } } label: {
+                        Label("Rewatch", systemImage: "arrow.counterclockwise").font(.system(size: 13, weight: .semibold))
+                    }
+                    .buttonStyle(.glassProminent)
+                } else {
+                    Button { Task { await store.setWatched(animeID: entry.id, to: entry.list.watched - 1) } } label: {
+                        Image(systemName: "minus").frame(width: 18, height: 18)
+                    }
+                    .buttonStyle(.glass)
+                    .disabled(entry.list.watched == 0)
+                    Button { Task { await store.incrementEpisode(animeID: entry.id) } } label: {
+                        Text(verbatim: "+1").font(.system(size: 15, weight: .bold)).frame(height: 18).padding(.horizontal, 6)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(total > 0 && entry.list.watched >= total)
                 }
-                .buttonStyle(.glass)
-                .disabled(entry.list.watched == 0)
-                Button { Task { await store.incrementEpisode(animeID: entry.id) } } label: {
-                    Text(verbatim: "+1").font(.system(size: 15, weight: .bold)).frame(height: 18).padding(.horizontal, 6)
-                }
-                .buttonStyle(.glassProminent)
-                .disabled(total > 0 && entry.list.watched >= total)
             }
             .controlSize(.large)
             if total > 0 {
                 ProgressView(value: Double(entry.list.watched), total: Double(total)).progressViewStyle(.linear)
+            }
+            if entry.list.isRewatching || entry.list.timesRewatched > 0 {
+                HStack {
+                    if entry.list.timesRewatched > 0 {
+                        Text(Labels.timesRewatched(entry.list.timesRewatched))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if entry.list.isRewatching {
+                        Button("Stop rewatching") { Task { await store.stopRewatch(animeID: entry.id) } }
+                            .buttonStyle(.borderless)
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                }
             }
         }
         .card()

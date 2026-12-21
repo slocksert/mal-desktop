@@ -70,12 +70,46 @@ public struct MyListStatus: Codable, Hashable, Sendable {
     public var score: Int
     public var watched: Int
     public var updatedAt: Date
+    /// MAL keeps a rewatch as `completed` with this flag set.
+    public var isRewatching: Bool
+    public var timesRewatched: Int
 
-    public init(status: ListStatus, score: Int, watched: Int, updatedAt: Date) {
+    public init(status: ListStatus, score: Int, watched: Int, updatedAt: Date, isRewatching: Bool = false, timesRewatched: Int = 0) {
         self.status = status
         self.score = score
         self.watched = watched
         self.updatedAt = updatedAt
+        self.isRewatching = isRewatching
+        self.timesRewatched = timesRewatched
+    }
+
+    /// The list the entry is shown in: a rewatch sits with what you're watching.
+    public var shelf: ListStatus { isRewatching ? .watching : status }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        status = try c.decode(ListStatus.self, forKey: .status)
+        score = try c.decode(Int.self, forKey: .score)
+        watched = try c.decode(Int.self, forKey: .watched)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        isRewatching = try c.decodeIfPresent(Bool.self, forKey: .isRewatching) ?? false
+        timesRewatched = try c.decodeIfPresent(Int.self, forKey: .timesRewatched) ?? 0
+    }
+}
+
+public struct ListChange: Equatable, Sendable {
+    public var status: ListStatus?
+    public var watched: Int?
+    public var score: Int?
+    public var isRewatching: Bool?
+    public var timesRewatched: Int?
+
+    public init(status: ListStatus? = nil, watched: Int? = nil, score: Int? = nil, isRewatching: Bool? = nil, timesRewatched: Int? = nil) {
+        self.status = status
+        self.watched = watched
+        self.score = score
+        self.isRewatching = isRewatching
+        self.timesRewatched = timesRewatched
     }
 }
 

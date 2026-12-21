@@ -211,6 +211,26 @@
         }
       }
     },
+    "Rewatched %lld×": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reassistido %lld×"
+          }
+        }
+      }
+    },
+    "Rewatching": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reassistindo"
+          }
+        }
+      }
+    },
     "Saturday": {
       "localizations": {
         "pt-BR": {

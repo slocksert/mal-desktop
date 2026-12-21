@@ -52,7 +52,7 @@ struct WidgetRow: View {
     private var meta: String {
         guard showsIncrement else { return Labels.searchMeta(entry.anime) }
         if isCaughtUp(entry) { return Labels.progress(entry) }
-        var parts = ["ep \(entry.list.watched + 1)"]
+        var parts = ["\(entry.list.isRewatching ? "↻ " : "")ep \(entry.list.watched + 1)"]
         if let hint = Labels.hint(entry, now: date) {
             switch hint {
             case .lastEpisode: parts.append(String(localized: "last ep"))

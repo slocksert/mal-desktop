@@ -2,16 +2,22 @@ import Foundation
 
 public protocol LibraryService: Sendable {
     func fetchLibrary() async throws -> [LibraryEntry]
-    func updateListStatus(animeID: Int, status: ListStatus?, watched: Int?, score: Int?) async throws -> MyListStatus
+    func updateListStatus(animeID: Int, _ change: ListChange) async throws -> MyListStatus
     func removeFromList(animeID: Int) async throws
     func search(_ query: String) async throws -> [SearchResult]
     func topRated() async throws -> [SearchResult]
 }
 
+extension LibraryService {
+    public func updateListStatus(animeID: Int, status: ListStatus?, watched: Int?, score: Int?) async throws -> MyListStatus {
+        try await updateListStatus(animeID: animeID, ListChange(status: status, watched: watched, score: score))
+    }
+}
+
 public actor MALAPI: LibraryService {
     static let base = URL(string: "https://api.myanimelist.net/v2")!
-    static let listFields = "list_status,num_episodes,main_picture,broadcast,status,start_date,start_season,media_type,alternative_titles,mean"
-    static let browseFields = "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status"
+    static let listFields = "list_status{num_times_rewatched},num_episodes,main_picture,broadcast,status,start_date,start_season,media_type,alternative_titles,mean"
+    static let browseFields = "num_episodes,main_picture,mean,media_type,start_season,start_date,broadcast,status,alternative_titles,my_list_status{num_times_rewatched}"
 
     private let oauth: OAuthClient
     private let tokens: TokenStore
@@ -42,11 +48,13 @@ public actor MALAPI: LibraryService {
         return all
     }
 
-    public func updateListStatus(animeID: Int, status: ListStatus?, watched: Int?, score: Int?) async throws -> MyListStatus {
+    public func updateListStatus(animeID: Int, _ change: ListChange) async throws -> MyListStatus {
         var fields: [(String, String)] = []
-        if let status { fields.append(("status", status.rawValue)) }
-        if let watched { fields.append(("num_watched_episodes", String(watched))) }
-        if let score { fields.append(("score", String(score))) }
+        if let status = change.status { fields.append(("status", status.rawValue)) }
+        if let watched = change.watched { fields.append(("num_watched_episodes", String(watched))) }
+        if let score = change.score { fields.append(("score", String(score))) }
+        if let rewatching = change.isRewatching { fields.append(("is_rewatching", rewatching ? "true" : "false")) }
+        if let times = change.timesRewatched { fields.append(("num_times_rewatched", String(times))) }
         var req = URLRequest(url: Self.url("anime/\(animeID)/my_list_status"))
         req.httpMethod = "PATCH"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")

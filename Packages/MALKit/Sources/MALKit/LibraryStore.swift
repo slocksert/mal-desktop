@@ -39,7 +39,7 @@ public final class LibraryStore {
     }
 
     public func entries(in status: ListStatus) -> [LibraryEntry] {
-        entries.filter { $0.list.status == status }.sorted { $0.list.updatedAt > $1.list.updatedAt }
+        entries.filter { $0.list.shelf == status }.sorted { $0.list.updatedAt > $1.list.updatedAt }
     }
 
     /// Merges entries another process (the widget) wrote to the snapshot more recently than this store.
@@ -86,7 +86,7 @@ public final class LibraryStore {
         guard total == 0 || current.list.watched < total else { return }
         let target = current.list.watched + 1
         if total > 0 && target == total { pendingCompletion = animeID }
-        await mutate(animeID, local: { $0.watched = target }, status: nil, watched: target, score: nil)
+        await mutate(animeID, local: { $0.watched = target }, ListChange(watched: target))
     }
 
     public func setWatched(animeID: Int, to value: Int) async {
@@ -95,15 +95,37 @@ public final class LibraryStore {
         let target = max(0, total > 0 ? min(value, total) : value)
         guard target != current.list.watched else { return }
         if total > 0 && target == total { pendingCompletion = animeID }
-        await mutate(animeID, local: { $0.watched = target }, status: nil, watched: target, score: nil)
+        await mutate(animeID, local: { $0.watched = target }, ListChange(watched: target))
     }
 
     public func setStatus(animeID: Int, _ status: ListStatus) async {
-        await mutate(animeID, local: { $0.status = status }, status: status, watched: nil, score: nil)
+        let endsRewatch = entry(id: animeID)?.list.isRewatching == true && status != .completed
+        await mutate(animeID, local: {
+            $0.status = status
+            if endsRewatch { $0.isRewatching = false }
+        }, ListChange(status: status, isRewatching: endsRewatch ? false : nil))
+    }
+
+    public func startRewatch(animeID: Int) async {
+        guard let current = entry(id: animeID), current.list.status == .completed, !current.list.isRewatching else { return }
+        await mutate(animeID, local: {
+            $0.isRewatching = true
+            $0.watched = 0
+        }, ListChange(watched: 0, isRewatching: true))
+    }
+
+    public func stopRewatch(animeID: Int) async {
+        guard let current = entry(id: animeID), current.list.isRewatching else { return }
+        let total = current.anime.numEpisodes > 0 ? current.anime.numEpisodes : current.list.watched
+        if pendingCompletion == animeID { pendingCompletion = nil }
+        await mutate(animeID, local: {
+            $0.isRewatching = false
+            $0.watched = total
+        }, ListChange(watched: total, isRewatching: false))
     }
 
     public func setScore(animeID: Int, _ score: Int) async {
-        await mutate(animeID, local: { $0.score = score }, status: nil, watched: nil, score: score)
+        await mutate(animeID, local: { $0.score = score }, ListChange(score: score))
     }
 
     public func complete(animeID: Int, score: Int?) async {
@@ -111,17 +133,23 @@ public final class LibraryStore {
         if pendingCompletion == animeID { pendingCompletion = nil }
         let total = current.anime.numEpisodes
         let watched = total > 0 ? total : nil
+        let times = current.list.isRewatching ? current.list.timesRewatched + 1 : nil
         await mutate(animeID, local: {
             $0.status = .completed
             if let watched { $0.watched = watched }
             if let score { $0.score = score }
-        }, status: .completed, watched: watched, score: score)
+            if let times {
+                $0.isRewatching = false
+                $0.timesRewatched = times
+            }
+        }, ListChange(status: .completed, watched: watched, score: score,
+                      isRewatching: times == nil ? nil : false, timesRewatched: times))
     }
 
     public func add(_ anime: Anime, status: ListStatus = .planToWatch) async {
         guard entry(id: anime.id) == nil else { return }
         entries.append(LibraryEntry(anime: anime, list: MyListStatus(status: status, score: 0, watched: 0, updatedAt: now())))
-        await mutate(anime.id, local: { _ in }, status: status, watched: nil, score: nil)
+        await mutate(anime.id, local: { _ in }, ListChange(status: status))
     }
 
     public func remove(animeID: Int) async {
@@ -139,8 +167,7 @@ public final class LibraryStore {
         }
     }
 
-    private func mutate(_ animeID: Int, local: (inout MyListStatus) -> Void,
-                        status: ListStatus?, watched: Int?, score: Int?) async {
+    private func mutate(_ animeID: Int, local: (inout MyListStatus) -> Void, _ change: ListChange) async {
         guard let i = entries.firstIndex(where: { $0.id == animeID }) else { return }
         local(&entries[i].list)
         entries[i].list.updatedAt = now()
@@ -150,8 +177,11 @@ public final class LibraryStore {
             defer { pending[animeID, default: 1] -= 1 }
             guard active, generation[animeID, default: 0] == queuedGeneration else { return }
             do {
-                let server = try await service.updateListStatus(animeID: animeID, status: status, watched: watched, score: score)
+                var server = try await service.updateListStatus(animeID: animeID, change)
                 guard let j = entries.firstIndex(where: { $0.id == animeID }) else { return }
+                if change.timesRewatched == nil {
+                    server.timesRewatched = max(server.timesRewatched, entries[j].list.timesRewatched)
+                }
                 var updated = entries[j]
                 updated.list = server
                 confirmed[animeID] = updated

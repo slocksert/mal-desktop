@@ -75,6 +75,14 @@ public enum Labels {
         return L10n.string("Updated \(Int(seconds / 3600)) h ago", locale: locale)
     }
 
+    public static func rewatching(locale: Locale = .current) -> String {
+        L10n.string("Rewatching", locale: locale)
+    }
+
+    public static func timesRewatched(_ times: Int, locale: Locale = .current) -> String {
+        L10n.string("Rewatched \(times)×", locale: locale)
+    }
+
     public static func shortStatus(_ status: ListStatus, locale: Locale = .current) -> String {
         status == .planToWatch ? L10n.string("Planned", locale: locale) : Self.status(status, locale: locale)
     }

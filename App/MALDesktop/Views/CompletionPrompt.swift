@@ -9,7 +9,7 @@ struct CompletionPrompt: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Finished \(entry.anime.title)?")
+            Text(entry.list.isRewatching ? "Finished rewatching \(entry.anime.title)?" : "Finished \(entry.anime.title)?")
                 .font(.system(size: 14, weight: .bold))
             HStack {
                 Text("Your score").font(.system(size: 13))

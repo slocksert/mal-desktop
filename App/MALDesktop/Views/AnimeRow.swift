@@ -46,8 +46,11 @@ struct AnimeRow: View {
     private var meta: some View {
         TimelineView(.everyMinute) { context in
             HStack(spacing: 6) {
+                if entry.list.isRewatching {
+                    Image(systemName: "arrow.counterclockwise").foregroundStyle(.tint).help(Labels.rewatching())
+                }
                 Text(Labels.progress(entry)).foregroundStyle(.secondary)
-                if entry.list.status == .watching, let hint = Labels.hint(entry, now: context.date) {
+                if entry.list.shelf == .watching, let hint = Labels.hint(entry, now: context.date) {
                     Text(verbatim: "·").foregroundStyle(.tertiary)
                     Text(Labels.hintText(hint))
                         .foregroundStyle(hint == .lastEpisode ? AnyShapeStyle(Theme.lastEpisode) : AnyShapeStyle(.tint))

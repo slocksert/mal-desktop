@@ -32,7 +32,8 @@ public actor SnapshotIncrementer {
         optimistic.updatedAt = now()
         try cache.save(snapshot.applying(animeID: animeID, list: optimistic))
         do {
-            let server = try await service.updateListStatus(animeID: animeID, status: nil, watched: optimistic.watched, score: nil)
+            var server = try await service.updateListStatus(animeID: animeID, ListChange(watched: optimistic.watched))
+            server.timesRewatched = max(server.timesRewatched, entry.list.timesRewatched)
             try cache.save((cache.load() ?? snapshot).applying(animeID: animeID, list: server))
         } catch {
             try? cache.save((cache.load() ?? snapshot).applying(animeID: animeID, list: entry.list))

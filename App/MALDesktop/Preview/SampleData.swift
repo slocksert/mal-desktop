@@ -36,11 +36,13 @@ actor SampleService: LibraryService {
 
     func fetchLibrary() async throws -> [LibraryEntry] { library }
 
-    func updateListStatus(animeID: Int, status: ListStatus?, watched: Int?, score: Int?) async throws -> MyListStatus {
+    func updateListStatus(animeID: Int, _ change: ListChange) async throws -> MyListStatus {
         try await Task.sleep(for: .milliseconds(300))
         let current = library.first { $0.id == animeID }?.list ?? MyListStatus(status: .planToWatch, score: 0, watched: 0, updatedAt: .now)
-        let next = MyListStatus(status: status ?? current.status, score: score ?? current.score,
-                                watched: watched ?? current.watched, updatedAt: .now)
+        let next = MyListStatus(status: change.status ?? current.status, score: change.score ?? current.score,
+                                watched: change.watched ?? current.watched, updatedAt: .now,
+                                isRewatching: change.isRewatching ?? current.isRewatching,
+                                timesRewatched: change.timesRewatched ?? current.timesRewatched)
         if let i = library.firstIndex(where: { $0.id == animeID }) { library[i].list = next }
         return next
     }

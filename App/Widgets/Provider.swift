@@ -26,9 +26,9 @@ struct LibraryWidgetEntry: TimelineEntry {
     static func make(snapshot: LibrarySnapshot?, loggedIn: Bool, date: Date) -> LibraryWidgetEntry {
         let entries = snapshot?.entries ?? []
         func sorted(_ status: ListStatus) -> [LibraryEntry] {
-            entries.filter { $0.list.status == status }.sorted { $0.list.updatedAt > $1.list.updatedAt }
+            entries.filter { $0.list.shelf == status }.sorted { $0.list.updatedAt > $1.list.updatedAt }
         }
-        let watching = EpisodeSchedule.prioritizingNewEpisodes(entries.filter { $0.list.status == .watching }, now: date)
+        let watching = EpisodeSchedule.prioritizingNewEpisodes(entries.filter { $0.list.shelf == .watching }, now: date)
         return LibraryWidgetEntry(date: date, watching: watching, planned: sorted(.planToWatch),
                                   newCount: EpisodeSchedule.newEpisodeCount(entries, now: date), loggedIn: loggedIn)
     }
