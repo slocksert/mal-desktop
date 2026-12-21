@@ -1,0 +1,9 @@
+{
+  "data": [
+    {
+      "node": {"id": 49596, "title": "Blue Lock", "media_type": "tv", "status": "finished_airing", "num_episodes": 24},
+      "list_status": {"status": "completed", "score": 8, "num_episodes_watched": 24, "is_rewatching": false, "updated_at": "2026-01-02T10:00:00+00:00"}
+    }
+  ],
+  "paging": {}
+}

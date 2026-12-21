@@ -1,0 +1,188 @@
+import MALKit
+import SwiftUI
+
+struct DetailView: View {
+    let store: LibraryStore
+    let animeID: Int
+    let backTitle: String
+    let onBack: () -> Void
+    @Environment(\.openURL) private var openURL
+    @State private var confirmRemove = false
+    @State private var openingCrunchyroll = false
+
+    var body: some View {
+        if let entry = store.entry(id: animeID) {
+            content(entry)
+                .task(id: animeID) { _ = await Streaming.crunchyroll.url(for: entry.anime) }
+        } else {
+            Color.clear.onAppear(perform: onBack)
+        }
+    }
+
+    private func content(_ entry: LibraryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Button(action: onBack) {
+                    Label(backTitle, systemImage: "chevron.left").font(.system(size: 14, weight: .semibold))
+                }
+                .buttonStyle(.borderless)
+                Spacer()
+            }
+            .padding(EdgeInsets(top: 14, leading: 12, bottom: 6, trailing: 16))
+
+            hero(entry).padding(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
+
+            VStack(spacing: 10) {
+                progressCard(entry)
+                statusCard(entry)
+                Button {
+                    openingCrunchyroll = true
+                    Task {
+                        openURL(await Streaming.crunchyroll.url(for: entry.anime))
+                        openingCrunchyroll = false
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        if openingCrunchyroll {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "play.fill")
+                        }
+                        Text("Watch on Crunchyroll")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(openingCrunchyroll)
+                .tint(Color(red: 0.96, green: 0.46, blue: 0.13))
+                .font(.system(size: 12, weight: .semibold))
+                if confirmRemove {
+                    removeConfirmation(entry)
+                } else {
+                    HStack(spacing: 8) {
+                        Button {
+                            openURL(URL(string: "https://myanimelist.net/anime/\(entry.id)")!)
+                        } label: {
+                            Label("Open on MAL", systemImage: "arrow.up.right").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glass)
+                        Button(role: .destructive) { withAnimation(.snappy) { confirmRemove = true } } label: {
+                            Text("Remove from list").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glass)
+                        .tint(.red)
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                }
+            }
+            .padding(EdgeInsets(top: 4, leading: 12, bottom: 12, trailing: 12))
+        }
+    }
+
+    private func removeConfirmation(_ entry: LibraryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Remove \(entry.anime.title) from your list?")
+                .font(.system(size: 13, weight: .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button { withAnimation(.snappy) { confirmRemove = false } } label: {
+                    Text("Cancel").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glass)
+                Button(role: .destructive) {
+                    onBack()
+                    Task { await store.remove(animeID: entry.id) }
+                } label: {
+                    Text("Remove").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.red)
+            }
+            .font(.system(size: 12, weight: .semibold))
+        }
+        .card()
+    }
+
+    private func hero(_ entry: LibraryEntry) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            CoverImage(anime: entry.anime, width: 92, height: 132, radius: 12)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(entry.anime.title).font(.system(size: 18, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                if let english = entry.anime.englishTitle, english != entry.anime.title {
+                    Text(english).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                Text(Labels.detailMeta(entry.anime)).font(.system(size: 11, weight: .medium)).foregroundStyle(.tertiary)
+                if let next = EpisodeSchedule.nextBroadcast(for: entry.anime, after: .now) {
+                    Text("New ep every \(Labels.weekday(next))")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.tint)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3)
+                        .background(.tint.opacity(0.15), in: .capsule)
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func progressCard(_ entry: LibraryEntry) -> some View {
+        let total = entry.anime.numEpisodes
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Progress").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(verbatim: "\(entry.list.watched)").font(.system(size: 28, weight: .bold)).contentTransition(.numericText())
+                        Text(verbatim: "/ \(total > 0 ? String(total) : "?") eps").font(.system(size: 14, weight: .medium)).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Button { Task { await store.setWatched(animeID: entry.id, to: entry.list.watched - 1) } } label: {
+                    Image(systemName: "minus").frame(width: 18, height: 18)
+                }
+                .buttonStyle(.glass)
+                .disabled(entry.list.watched == 0)
+                Button { Task { await store.incrementEpisode(animeID: entry.id) } } label: {
+                    Text(verbatim: "+1").font(.system(size: 15, weight: .bold)).frame(height: 18).padding(.horizontal, 6)
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(total > 0 && entry.list.watched >= total)
+            }
+            .controlSize(.large)
+            if total > 0 {
+                ProgressView(value: Double(entry.list.watched), total: Double(total)).progressViewStyle(.linear)
+            }
+        }
+        .card()
+    }
+
+    private func statusCard(_ entry: LibraryEntry) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Status").font(.system(size: 13))
+                Spacer()
+                Picker("Status", selection: Binding(get: { entry.list.status },
+                                                     set: { s in Task { await store.setStatus(animeID: entry.id, s) } })) {
+                    ForEach(ListStatus.allCases, id: \.self) { Text(Labels.status($0)).tag($0) }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+            }
+            .padding(.vertical, 8)
+            Divider()
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Your score").font(.system(size: 13))
+                    Spacer()
+                    Text(Labels.score(entry.list.score)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.tint)
+                }
+                ScorePicker(score: entry.list.score) { s in Task { await store.setScore(animeID: entry.id, s) } }
+            }
+            .padding(.vertical, 10)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
+        .background(.fill.quaternary, in: .rect(cornerRadius: 16))
+    }
+}
