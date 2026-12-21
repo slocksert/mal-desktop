@@ -33,7 +33,7 @@ private func makeStore(_ entries: [LibraryEntry], service: MockLibraryService = 
     let (store, _, cache) = try makeStore([entry(id: 1, watched: 8, total: 28)], service: service)
     await store.incrementEpisode(animeID: 1)
     #expect(store.entry(id: 1)?.list.watched == 8)
-    #expect(store.errorMessage == "Não foi possível atualizar. Tente de novo.")
+    #expect(store.errorMessage == LibraryStore.updateFailedMessage)
     #expect(cache.load()?.entries.first?.list.watched == 8)
 }
 
@@ -106,7 +106,7 @@ private func makeStore(_ entries: [LibraryEntry], service: MockLibraryService = 
     let (store, _, _) = try makeStore([entry(id: 1, watched: 8, total: 28), entry(id: 2, watched: 1, total: 12)], service: service)
     await store.refresh()
     #expect(store.entries.count == 2)
-    #expect(store.errorMessage == "Sem conexão com o MyAnimeList.")
+    #expect(store.errorMessage == LibraryStore.offlineMessage)
 }
 
 @MainActor @Test func completeSetsStatusAndWatched() async throws {
@@ -143,4 +143,26 @@ private func makeStore(_ entries: [LibraryEntry], service: MockLibraryService = 
     let (store, _, _) = try makeStore([], service: service)
     await store.add(Anime(id: 5, title: "Mononoke", numEpisodes: 12))
     #expect(store.entry(id: 5) == nil)
+}
+
+@MainActor @Test func typingLastEpisodePromptsCompletion() async throws {
+    let (store, service, _) = try makeStore([entry(id: 1, watched: 3, total: 64)])
+    await store.setWatched(animeID: 1, to: 64)
+    #expect(store.entry(id: 1)?.list.watched == 64)
+    #expect(await service.updates.map(\.watched) == [64])
+    #expect(store.pendingCompletion == 1)
+}
+
+@MainActor @Test func typingPastTotalClampsAndPromptsCompletion() async throws {
+    let (store, _, _) = try makeStore([entry(id: 1, watched: 3, total: 64)])
+    await store.setWatched(animeID: 1, to: 99)
+    #expect(store.entry(id: 1)?.list.watched == 64)
+    #expect(store.pendingCompletion == 1)
+}
+
+@MainActor @Test func typingMidwayEpisodeDoesNotPrompt() async throws {
+    let (store, _, _) = try makeStore([entry(id: 1, watched: 0, total: 64)])
+    await store.setWatched(animeID: 1, to: 62)
+    #expect(store.entry(id: 1)?.list.watched == 62)
+    #expect(store.pendingCompletion == nil)
 }

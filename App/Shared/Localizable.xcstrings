@@ -51,6 +51,16 @@
         }
       }
     },
+    "Click to type how many episodes you've watched": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique para digitar quantos episódios você assistiu"
+          }
+        }
+      }
+    },
     "Completed": {
       "localizations": {
         "pt-BR": {
@@ -67,6 +77,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dropados"
+          }
+        }
+      }
+    },
+    "Episodes watched": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Episódios assistidos"
           }
         }
       }

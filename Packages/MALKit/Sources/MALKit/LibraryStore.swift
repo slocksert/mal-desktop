@@ -94,6 +94,7 @@ public final class LibraryStore {
         let total = current.anime.numEpisodes
         let target = max(0, total > 0 ? min(value, total) : value)
         guard target != current.list.watched else { return }
+        if total > 0 && target == total { pendingCompletion = animeID }
         await mutate(animeID, local: { $0.watched = target }, status: nil, watched: target, score: nil)
     }
 

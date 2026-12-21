@@ -9,6 +9,8 @@ struct DetailView: View {
     @Environment(\.openURL) private var openURL
     @State private var confirmRemove = false
     @State private var openingCrunchyroll = false
+    @State private var episodeDraft = ""
+    @FocusState private var editingEpisodes: Bool
 
     var body: some View {
         if let entry = store.entry(id: animeID) {
@@ -132,7 +134,7 @@ struct DetailView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Progress").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(verbatim: "\(entry.list.watched)").font(.system(size: 28, weight: .bold)).contentTransition(.numericText())
+                        episodeField(entry)
                         Text(verbatim: "/ \(total > 0 ? String(total) : "?") eps").font(.system(size: 14, weight: .medium)).foregroundStyle(.secondary)
                     }
                 }
@@ -154,6 +156,44 @@ struct DetailView: View {
             }
         }
         .card()
+    }
+
+    private func episodeField(_ entry: LibraryEntry) -> some View {
+        TextField("Episodes watched", text: $episodeDraft)
+            .labelsHidden()
+            .textFieldStyle(.plain)
+            .font(.system(size: 28, weight: .bold))
+            .monospacedDigit()
+            .multilineTextAlignment(.center)
+            .frame(width: CGFloat(max(2, episodeDraft.count)) * 18 + 10)
+            .padding(.vertical, 1)
+            .background(editingEpisodes ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.fill.quaternary), in: .rect(cornerRadius: 8))
+            .focused($editingEpisodes)
+            .help("Click to type how many episodes you've watched")
+            .onAppear { episodeDraft = String(entry.list.watched) }
+            .onChange(of: entry.list.watched) { _, watched in
+                if !editingEpisodes { episodeDraft = String(watched) }
+            }
+            .onChange(of: episodeDraft) { _, text in
+                let digits = String(text.filter(\.isNumber).prefix(5))
+                if digits != text { episodeDraft = digits }
+            }
+            .onSubmit { commitEpisodes(entry) }
+            .onChange(of: editingEpisodes) { _, editing in
+                if !editing { commitEpisodes(entry) }
+            }
+    }
+
+    private func commitEpisodes(_ entry: LibraryEntry) {
+        guard let typed = Int(episodeDraft) else {
+            episodeDraft = String(entry.list.watched)
+            return
+        }
+        let total = entry.anime.numEpisodes
+        let target = total > 0 ? min(typed, total) : typed
+        episodeDraft = String(target)
+        editingEpisodes = false
+        Task { await store.setWatched(animeID: entry.id, to: target) }
     }
 
     private func statusCard(_ entry: LibraryEntry) -> some View {
