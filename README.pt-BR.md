@@ -56,6 +56,10 @@ O Team ID fica em Xcode → Ajustes → Contas → seu time, ou na seção Signi
 
 Isso compila a versão Release, copia para `/Applications/MAL Desktop.app` e abre o app. Rode de novo depois de qualquer mudança no código.
 
+O script assina o app com o seu certificado Apple Development e sem perfil de provisionamento. Com conta Apple gratuita, o perfil vence em 7 dias e o app para de abrir. Sem ele, não há o limite de 7 dias. O certificado em si dura um ano. Quando vencer, rode uma vez o build de desenvolvimento abaixo, para o Xcode gerar um novo, e depois rode o script de novo.
+
+O build de desenvolvimento abaixo usa perfil, então com conta gratuita ele para de abrir depois de 7 dias até você compilar de novo.
+
 Para compilar em modo de desenvolvimento:
 
 ```bash
@@ -69,7 +73,7 @@ Para testar o app sem login, passe `--args -useSampleData YES` para o `open`.
 
 ## Widgets
 
-Clique direito na área de trabalho → **Editar Widgets** → **MAL Desktop** → **Assistindo**. Tem os tamanhos pequeno, médio e grande. O botão **+1** funciona direto no widget.
+Clique direito na área de trabalho → **Editar Widgets** → **MAL Desktop** → **Assistindo**. Tem os tamanhos pequeno, médio e grande. O botão **+1** funciona direto no widget. O widget não guarda o seu login: ele atualiza a lista na tela na hora, e o app envia a mudança ao MyAnimeList. Se o app estiver fechado, a mudança é enviada quando ele abrir.
 
 ## Privacidade
 

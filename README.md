@@ -56,6 +56,10 @@ Your Team ID is in Xcode → Settings → Accounts → your team, or in the Sign
 
 This builds a Release version, copies it to `/Applications/MAL Desktop.app`, and opens it. Run it again after any code change.
 
+The script signs the app with your Apple Development certificate and no provisioning profile. A free Apple account's profile expires after 7 days, and the app would stop opening. Without one, there's no 7-day limit. The certificate itself lasts a year. When it expires, run the development build below once, so Xcode makes a new one, then run the script again.
+
+The development build below does use a profile, so with a free account it stops opening after 7 days until you build it again.
+
 To build for development instead:
 
 ```bash
@@ -69,7 +73,7 @@ To try the app without signing in, pass `--args -useSampleData YES` to `open`.
 
 ## Widgets
 
-Right-click the desktop → **Edit Widgets** → **MAL Desktop** → **Watching**. Small, medium, and large sizes are available. The **+1** button works right on the widget.
+Right-click the desktop → **Edit Widgets** → **MAL Desktop** → **Watching**. Small, medium, and large sizes are available. The **+1** button works right on the widget. The widget doesn't hold your sign-in: it updates the list on screen right away, and the app sends the change to MyAnimeList. If the app is closed, the change is sent the next time it opens.
 
 ## Privacy
 

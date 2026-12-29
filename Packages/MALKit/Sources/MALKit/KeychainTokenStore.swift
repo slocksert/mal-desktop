@@ -3,23 +3,19 @@ import Security
 
 public final class KeychainTokenStore: TokenStore {
     private let service: String
-    private let accessGroup: String?
     private let account = "mal"
 
-    public init(service: String = "dev.slocksert.maldesktop", accessGroup: String?) {
+    /// Uses the login keychain, which needs no provisioning profile (a free account's profile expires in 7 days).
+    public init(service: String = "dev.slocksert.maldesktop") {
         self.service = service
-        self.accessGroup = accessGroup
     }
 
     private var baseQuery: [String: Any] {
-        var q: [String: Any] = [
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
-            kSecUseDataProtectionKeychain as String: true,
         ]
-        if let accessGroup { q[kSecAttrAccessGroup as String] = accessGroup }
-        return q
     }
 
     public func load() throws -> OAuthToken? {

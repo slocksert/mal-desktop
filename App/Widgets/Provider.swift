@@ -4,16 +4,10 @@ import WidgetKit
 
 enum WidgetEnvironment {
     static var groupID: String { Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String ?? "" }
-    static var clientID: String { Bundle.main.object(forInfoDictionaryKey: "MALClientID") as? String ?? "" }
     static var directory: URL { CacheStore.appGroupDirectory(groupID: groupID) }
     static var cache: CacheStore { CacheStore(directory: directory) }
+    static var queue: EpisodeQueue { EpisodeQueue(directory: directory) }
     static var imageCache: ImageCache { ImageCache(directory: directory, http: URLSession.shared) }
-    static var tokens: TokenStore { KeychainTokenStore(accessGroup: groupID) }
-
-    static func api() -> MALAPI {
-        let oauth = OAuthClient(config: OAuthConfig(clientID: clientID), http: URLSession.shared)
-        return MALAPI(oauth: oauth, tokens: tokens, http: URLSession.shared)
-    }
 }
 
 struct LibraryWidgetEntry: TimelineEntry {
@@ -59,7 +53,7 @@ struct Provider: TimelineProvider {
     }
 
     private func current(at date: Date) -> LibraryWidgetEntry {
-        let loggedIn = (try? WidgetEnvironment.tokens.load()) != nil
-        return .make(snapshot: loggedIn ? WidgetEnvironment.cache.load() : nil, loggedIn: loggedIn, date: date)
+        let snapshot = WidgetEnvironment.cache.load()
+        return .make(snapshot: snapshot, loggedIn: snapshot != nil, date: date)
     }
 }

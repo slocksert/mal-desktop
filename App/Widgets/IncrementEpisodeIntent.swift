@@ -4,7 +4,7 @@ import MALKit
 import WidgetKit
 
 enum WidgetSync {
-    static let incrementer = SnapshotIncrementer(cache: WidgetEnvironment.cache, service: WidgetEnvironment.api())
+    static let incrementer = SnapshotIncrementer(cache: WidgetEnvironment.cache, queue: WidgetEnvironment.queue)
     static let changedNotification = "dev.slocksert.maldesktop.library-changed"
 
     static func notifyApp() {

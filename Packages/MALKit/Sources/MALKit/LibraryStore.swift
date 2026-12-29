@@ -98,6 +98,23 @@ public final class LibraryStore {
         await mutate(animeID, local: { $0.watched = target }, ListChange(watched: target))
     }
 
+    /// Sends counts the widget queued. Returns the ones that are done (sent, or the anime left the list).
+    public func sendQueued(_ queued: [Int: Int]) async -> [Int: Int] {
+        var done: [Int: Int] = [:]
+        for (animeID, watched) in queued.sorted(by: { $0.key < $1.key }) {
+            guard let current = entry(id: animeID) else {
+                done[animeID] = watched
+                continue
+            }
+            let total = current.anime.numEpisodes
+            if total > 0 && watched == total { pendingCompletion = animeID }
+            if await mutate(animeID, local: { $0.watched = watched }, ListChange(watched: watched)) {
+                done[animeID] = watched
+            }
+        }
+        return done
+    }
+
     public func setStatus(animeID: Int, _ status: ListStatus) async {
         let endsRewatch = entry(id: animeID)?.list.isRewatching == true && status != .completed
         await mutate(animeID, local: {
@@ -167,17 +184,20 @@ public final class LibraryStore {
         }
     }
 
-    private func mutate(_ animeID: Int, local: (inout MyListStatus) -> Void, _ change: ListChange) async {
-        guard let i = entries.firstIndex(where: { $0.id == animeID }) else { return }
+    @discardableResult
+    private func mutate(_ animeID: Int, local: (inout MyListStatus) -> Void, _ change: ListChange) async -> Bool {
+        guard let i = entries.firstIndex(where: { $0.id == animeID }) else { return false }
         local(&entries[i].list)
         entries[i].list.updatedAt = now()
         pending[animeID, default: 0] += 1
         let queuedGeneration = generation[animeID, default: 0]
+        var sent = false
         await enqueue(animeID) { [self] in
             defer { pending[animeID, default: 1] -= 1 }
             guard active, generation[animeID, default: 0] == queuedGeneration else { return }
             do {
                 var server = try await service.updateListStatus(animeID: animeID, change)
+                sent = true
                 guard let j = entries.firstIndex(where: { $0.id == animeID }) else { return }
                 if change.timesRewatched == nil {
                     server.timesRewatched = max(server.timesRewatched, entries[j].list.timesRewatched)
@@ -193,6 +213,7 @@ public final class LibraryStore {
                 handle(error)
             }
         }
+        return sent
     }
 
     private func enqueue(_ animeID: Int, _ work: @escaping @MainActor () async -> Void) async {
